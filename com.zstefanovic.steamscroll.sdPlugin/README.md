@@ -2,6 +2,8 @@
 
 Turn. Choose. Play.
 
+Version **3.1.1.0** fixes Steam library detection. Updated the plugin to handle Steam's new way of storing game data.
+
 Version **3.1.0.0** adds one combined game library for Steam, Epic Games and Battle.net. Turn the dial to browse; press to request launch through the selected game's launcher.
 
 ## Choose libraries

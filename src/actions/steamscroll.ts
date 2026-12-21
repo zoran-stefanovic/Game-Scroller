@@ -9,7 +9,7 @@ import streamDeck, {
     WillDisappearEvent
 } from "@elgato/streamdeck";
 import type { JsonObject, JsonValue } from "@elgato/utils";
-import * as fs from "fs";
+
 import * as path from "path";
 import { selectedLibraries, gameProvider, matchesSteamType, sharedCollections, selectedCollectionId, type LibraryPreset, type LibraryId } from "../utils/libraries";
 import { discoverBattleNetGames, launchBattleNetGame, type BattleNetGame } from "../utils/battlenet-games";
@@ -271,8 +271,8 @@ export class SteamScroll extends SingletonAction<FilterSettings> {
             const results = await Promise.allSettled(libraries.map(async provider => {
                 if (provider === "epic") return discoverEpicGames(epicRoot());
                 if (provider === "battlenet") return discoverBattleNetGames({ icons: false });
-                if (!fs.existsSync(path.join(steamDir, "appcache", "appinfo.vdf"))) return { games: [], warnings: ["Steam library unavailable. Check the Steam folder."] };
-                return { games: await getSteamGamesWithTypes(steamDir), warnings: [] };
+                const warnings: string[] = [];
+                return { games: await getSteamGamesWithTypes(steamDir, warnings), warnings };
             }));
             const games: SteamGameWithType[] = [], warnings: string[] = [];
             results.forEach((result, i) => {
@@ -596,3 +596,4 @@ export class SteamScroll extends SingletonAction<FilterSettings> {
         this.initializingContexts.delete(ev.action.id);
     }
 }
+

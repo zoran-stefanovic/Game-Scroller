@@ -10,7 +10,11 @@
 
 Game Scroller, formerly **SteamScroll**, puts your installed games on the dial. Turn to choose a game, then press to launch it through its launcher.
 
-> **Version 3.1.0.0:** the current source and installation package are available in this repository. The Elgato Marketplace listing still provides the earlier SteamScroll release; the rebranding and Marketplace update are pending.
+> **Version 3.1.1.0:** the current source and installation package are available in this repository. The Elgato Marketplace listing still provides the earlier SteamScroll release; the rebranding and Marketplace update are pending.
+
+## What's new in 3.1.1.0
+
+**Fixed issue with Steam files.** Updated the plugin to handle Steam's new way of storing game data. Game Scroller now reads both the new split cache and the previous single file. If metadata is unavailable, unclassified entries appear under Games.
 
 ## One dial, your libraries
 
@@ -46,8 +50,8 @@ Games must be installed locally. Launchers handle sign-in, updates and any requi
 
 ## Downloads
 
-- [Download Game Scroller 3.1.0.0](https://github.com/zoran-stefanovic/Game-Scroller/raw/refs/heads/main/com.zstefanovic.steamscroll.streamDeckPlugin)
-- [3.1.0.0 release notes](RELEASE-NOTES-3.1.0.0.md)
+- [Download Game Scroller 3.1.1.0](https://github.com/zoran-stefanovic/Game-Scroller/raw/refs/heads/main/com.zstefanovic.steamscroll.streamDeckPlugin)
+- [3.1.1.0 release notes](RELEASE-NOTES-3.1.1.0.md)
 
 
 - [Elgato Marketplace — existing SteamScroll release](https://marketplace.elgato.com/product/steamscroll-fac3f57d-db4b-4fbc-9131-a82a688c8036)

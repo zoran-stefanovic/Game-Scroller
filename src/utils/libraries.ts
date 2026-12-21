@@ -13,7 +13,7 @@ export function gameProvider(game: Pick<SteamGameWithType, 'appid'>): LibraryId 
 export function matchesSteamType(game: SteamGameWithType, filters: string[]): boolean {
     if (gameProvider(game) !== 'steam') return true;
     const type = game.type.toLowerCase();
-    return filters.some(filter => type === filter || (filter === 'game' && type === 'demo'));
+    return filters.some(filter => type === filter || (filter === 'game' && (type === 'demo' || type === 'unclassified')));
 }
 // Preserve old keys on disk. Shared collections are an overlay, including deletion tombstones.
 export function sharedCollections(settings: Partial<GlobalPluginSettings> = {}): CustomSteamFilter[] {

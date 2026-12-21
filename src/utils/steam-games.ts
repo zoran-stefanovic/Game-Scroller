@@ -1,12 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { fileURLToPath } from 'url';
-import { dirname } from 'path';
+import { readSteamMetadata } from './steam-shards';
 import { SteamAppInfoFetcher } from './SteamAppInfoFetcher';
 import { SteamGameWithType } from "./types";
 import streamDeck from '@elgato/streamdeck';
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 const logger = streamDeck.logger.createScope("steamgamests"); // Replace with your actual logger
 
 /**
@@ -14,7 +11,7 @@ const logger = streamDeck.logger.createScope("steamgamests"); // Replace with yo
  * @param customSteamDir Custom Steam installation directory
  * @returns Array of library paths
  */
-function getLibraryPaths(customSteamDir?: string): string[] { 
+function getLibraryPaths(customSteamDir: string, warnings: string[]): string[] { 
     // Default to the standard Steam path if none is provided
     let steamDir = customSteamDir || "C:/Program Files (x86)/Steam";
     
@@ -41,6 +38,7 @@ function getLibraryPaths(customSteamDir?: string): string[] {
         logger.info(`Found library paths: ${libraryPaths.join(", ")}`);
         return libraryPaths;
     } catch (err) {
+        warnings.push("Cannot read Steam's steamapps/libraryfolders.vdf. Check the Steam installation folder.");
         logger.error("Error reading libraryfolders.vdf:", err);
         return [];
     }
@@ -51,18 +49,22 @@ function getLibraryPaths(customSteamDir?: string): string[] {
  * @param customSteamDir Custom Steam installation directory
  * @returns Array of installed games with app IDs and names
  */
-function getInstalledGames(customSteamDir?: string): { appid: string; name: string }[] {
-    const libraryPaths = getLibraryPaths(customSteamDir);
+function getInstalledGames(customSteamDir: string, warnings: string[]): { appid: string; name: string }[] {
+    const libraryPaths = getLibraryPaths(customSteamDir, warnings);
     const installedGames: { appid: string; name: string }[] = [];
 
     libraryPaths.forEach((libraryPath) => {
         const appsPath = path.join(libraryPath, "steamapps");
-        if (!fs.existsSync(appsPath)) return;
+        let acfFiles: string[];
+        try { acfFiles = fs.readdirSync(appsPath).filter(file => /^appmanifest_\d+\.acf$/i.test(file)); }
+        catch { warnings.push("Steam library inaccessible: " + appsPath); return; }
 
-        const acfFiles = fs.readdirSync(appsPath).filter(file => file.endsWith(".acf"));
+
 
         acfFiles.forEach((file) => {
-            const acfContent = fs.readFileSync(path.join(appsPath, file), 'utf-8');
+            let acfContent: string;
+            try { acfContent = fs.readFileSync(path.join(appsPath, file), 'utf-8'); }
+            catch { warnings.push("Cannot read Steam manifest " + file); return; }
             const appidMatch = acfContent.match(/"appid"\s+"(\d+)"/);
             const nameMatch = acfContent.match(/"name"\s+"([^"]+)"/);
 
@@ -84,61 +86,23 @@ function getInstalledGames(customSteamDir?: string): { appid: string; name: stri
  * @param customSteamDir Custom Steam installation directory
  * @returns Promise resolving to an array of SteamGameWithType objects
  */
-export async function getSteamGamesWithTypes(customSteamDir?: string): Promise<SteamGameWithType[]> {
-    try {
-        // Get installed games using the correct Steam path
-        const installedGames = getInstalledGames(customSteamDir);
-        const fetcher = new SteamAppInfoFetcher();
-
-        // Normalize and construct the correct path for appinfo.vdf
-        let steamDir = customSteamDir || "C:/Program Files (x86)/Steam";
-        steamDir = steamDir.replace(/[\\/]+$/, ""); // Normalize the path
-        const appInfoPath = `${steamDir}\\appcache\\appinfo.vdf`;
-
-        logger.info(`Using appinfo path: ${appInfoPath}`);
-        const appInfo = await fetcher.fetchAppInfo(appInfoPath);
-
-        // Create a map of app info for quick lookup
-        const appInfoMap = new Map<string, { type: string; iconPath: string | null }>();
-        for (const app of appInfo) {
-            appInfoMap.set(app.appId.toString(), {
-                type: app.type,
-                iconPath: app.iconPath || null,
-            }); 
+export async function getSteamGamesWithTypes(steamDir = "C:/Program Files (x86)/Steam", warnings: string[] = []): Promise<SteamGameWithType[]> {
+    const installed = getInstalledGames(steamDir, warnings);
+    const cache = path.join(steamDir, "appcache");
+    const ids = new Set(installed.map(game => Number(game.appid)));
+    const metadata = await readSteamMetadata(cache, ids, file => new SteamAppInfoFetcher().fetchAppInfo(file));
+    const missing = ids.size - metadata.size;
+    if (missing) warnings.push("Steam cache missing or unreadable for " + missing + " entries. Showing unclassified manifests under Games.");
+    logger.info("Steam metadata: " + metadata.size + "/" + ids.size + " installed entries classified.");
+    warnings.forEach(warning => logger.warn(warning));
+    return installed.map(game => {
+        const info = metadata.get(Number(game.appid));
+        const dir = path.join(cache, "librarycache", game.appid);
+        let hash = info?.iconPath;
+        if (!hash || !/^[a-f0-9]{40}$/i.test(hash) || !fs.existsSync(path.join(dir, hash + ".jpg"))) {
+            try { hash = fs.readdirSync(dir).find(f => /^[a-f0-9]{40}\.jpg$/i.test(f))?.slice(0, -4); }
+            catch { hash = undefined; }
         }
-
-        // Process installed games
-        const steamGames: SteamGameWithType[] = [];
-
-
-        for (const game of installedGames) {
-            const appInfo = appInfoMap.get(game.appid);
-
-            // Build the correct icon path
-            const iconPath = appInfo?.iconPath
-                ? path.join(steamDir, "appcache", "librarycache", game.appid, appInfo.iconPath)
-                : "imgs/noiconplaceholder.jpeg";
-            
-            const iconPathCheck = `${iconPath}.jpg`;
-            const finalIconPath = fs.existsSync(iconPathCheck) ? iconPath : "imgs/noiconplaceholder.jpeg";
-            
-
-
-            steamGames.push({
-                name: game.name,
-                appid: game.appid,
-                icon: finalIconPath, // Ensure the correct path is assigned
-                type: appInfo?.type || "Unknown", // Ensure `type` is always valid
-            });
-        }
- 
-        // Sort the results alphabetically by game name for predictable output
-        steamGames.sort((a, b) => a.name.localeCompare(b.name));
-        logger.info("Sorted Games:", steamGames.map(g => g.name));
-        return steamGames;
-        
-    } catch (err) {
-        logger.error("Error retrieving Steam games:", err);
-        return [];
-    }
+        return { ...game, type: info?.type || "Unclassified", icon: hash ? path.join(dir, hash) : "imgs/noiconplaceholder.jpeg" };
+    }).sort((a,b) => a.name.localeCompare(b.name));
 }
