@@ -7,7 +7,7 @@
       "Name": "Game Scroller",
       "UUID": "com.zstefanovic.steamscroll.dial",
       "Tooltip": "Scroll through installed Steam games using the dial.",
-      "Icon": "imgs/plugin/pocket-pixel",
+      "Icon": "imgs/actions/dial-logo",
       "PropertyInspectorPath": "ui/settings.html",
       "SupportedInMultiActions": true,
       "Controllers": [
@@ -29,7 +29,7 @@
       "Name": "Game Scroller",
       "UUID": "com.zstefanovic.steamscroll.epicdial",
       "Tooltip": "Browse installed Epic Games games. Press to request launch through Epic Games Launcher.",
-      "Icon": "imgs/plugin/pocket-pixel",
+      "Icon": "imgs/actions/dial-logo",
       "PropertyInspectorPath": "ui/epic-settings.html",
       "SupportedInMultiActions": true,
       "Controllers": [
@@ -51,7 +51,7 @@
       "Name": "Game Scroller",
       "UUID": "com.zstefanovic.steamscroll.librarydial",
       "Tooltip": "Browse one or multiple launchers and shared collections. Press to request launch.",
-      "Icon": "imgs/plugin/pocket-pixel",
+      "Icon": "imgs/actions/dial-logo",
       "PropertyInspectorPath": "ui/all-settings.html",
       "SupportedInMultiActions": true,
       "Controllers": [
@@ -73,7 +73,7 @@
       "Name": "Game Scroller",
       "UUID": "com.zstefanovic.steamscroll.battlenetdial",
       "Tooltip": "Browse one or multiple launchers and shared collections. Press to request launch.",
-      "Icon": "imgs/plugin/pocket-pixel",
+      "Icon": "imgs/actions/dial-logo",
       "PropertyInspectorPath": "ui/battlenet-settings.html",
       "SupportedInMultiActions": true,
       "Controllers": [
@@ -93,7 +93,7 @@
     }
   ],
   "Category": "Game Scroller",
-  "CategoryIcon": "imgs/plugin/pocket-pixel",
+  "CategoryIcon": "imgs/plugin/dial-logo",
   "Icon": "imgs/plugin/game-scroller",
   "CodePath": "bin/plugin.js",
   "Description": "Browse Steam, Epic Games and Battle.net with configurable libraries and shared collections.",
